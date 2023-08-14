@@ -67,10 +67,10 @@ public class FindAFileModule : Module<FileInfo>
     {
     }
 
-    protected override async Task<ModuleResult<FileInfo>?> ExecuteAsync(CancellationToken cancellationToken)
+    protected override async Task<ModuleResult<FileInfo>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         await Task.Yield();
-        return Context.FileSystem
+        return context.FileSystem
             .GetFiles("C:\\", SearchOption.AllDirectories, file => file.Name == "MyJsonFile.json")
             .Single();
 
@@ -141,7 +141,7 @@ If you'd like to fail fast, you can register some `Requirement` classes that do 
 ```csharp
 public class WindowsRequirement : IPipelineRequirement
 {
-    public async Task<bool> MustAsync()
+    public async Task<bool> MustAsync(IModuleContext context)
     {
         await Task.Yield();
         return context.Environment.OperatingSystem == OSPlatform.Windows;
