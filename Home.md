@@ -40,14 +40,14 @@ public class PingApiModule : Module<HttpResponseMessage>
 You'll then be instructed by the compiler to make sure the return type of your main `ExecuteAsync` method matches the `Type` you've set up.
 
 ```csharp
-protected override async Task<ModuleResult<MyCustomClass>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+protected override async Task<MyCustomClass?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
 ```
 
 #### Optional Data
 
 You can choose not to set a `Type` and the default will be an `IDictionary<string, object>`.
 
-Now returning an object isn't mandatory either. You can return `null` or use the method `NothingAsync();`.
+Returning an object isn't mandatory either. You can return `null` or use the method `NothingAsync();`.
 
 #### Automatic Parallelisation and Explicit Dependencies
 
@@ -102,7 +102,7 @@ That would look like this:
 ```csharp
 public class ProvisionUserAssignedIdentityModule : Module<UserAssignedIdentityResource>
 {
-    protected override async Task<ModuleResult<UserAssignedIdentityResource>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+    protected override async Task<UserAssignedIdentityResource?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var userAssignedIdentityProvisionResponse = await context.Azure().Provisioner.Security.UserAssignedIdentity(
             new AzureResourceIdentifier("MySubscription", "MyResourceGroup", "MyUserIdentity"),
@@ -117,7 +117,7 @@ public class ProvisionUserAssignedIdentityModule : Module<UserAssignedIdentityRe
 ```csharp
 public class ProvisionBlobStorageAccountModule : Module<StorageAccountResource>
 {
-    protected override async Task<ModuleResult<StorageAccountResource>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+    protected override async Task<StorageAccountResource?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var blobStorageAccountProvisionResponse = await context.Azure().Provisioner.Storage.StorageAccount(
             new AzureResourceIdentifier("MySubscription", "MyResourceGroup", "MyStorage"),
@@ -133,7 +133,7 @@ public class ProvisionBlobStorageAccountModule : Module<StorageAccountResource>
 [DependsOn<ProvisionBlobStorageAccountModule>]
 public class ProvisionBlobStorageContainerModule : Module<BlobContainerResource>
 {
-    protected override async Task<ModuleResult<BlobContainerResource>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+    protected override async Task<BlobContainerResource?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var blobStorageAccount = await GetModule<ProvisionBlobStorageAccountModule>();
 
@@ -153,7 +153,7 @@ public class ProvisionBlobStorageContainerModule : Module<BlobContainerResource>
 [DependsOn<ProvisionUserAssignedIdentityModule>]
 public class AssignAccessToBlobStorageModule : Module<RoleAssignmentResource>
 {
-    protected override async Task<ModuleResult<RoleAssignmentResource>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+    protected override async Task<RoleAssignmentResource?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var userAssignedIdentity = await GetModule<ProvisionUserAssignedIdentityModule>();
         
@@ -175,7 +175,7 @@ public class AssignAccessToBlobStorageModule : Module<RoleAssignmentResource>
 [DependsOn<ProvisionBlobStorageContainerModule>]
 public class ProvisionAzureFunction : Module<WebSiteResource>
 {
-    protected override async Task<ModuleResult<WebSiteResource>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+    protected override async Task<WebSiteResource?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var userAssignedIdentity = await GetModule<ProvisionUserAssignedIdentityModule>();
 
@@ -213,3 +213,8 @@ public class ProvisionAzureFunction : Module<WebSiteResource>
         return functionProvisionResponse.Value;
     }
 ```
+
+So we can clearly see what depends on what. 
+Every module is isolated. 
+Every module will automatically run in parallel unless it is dependent on another module.
+A module with a dependency can retrieve the data from another module.
