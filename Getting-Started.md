@@ -67,9 +67,10 @@ public class FindAFileModule : Module<FileInfo>
     {
     }
 
-    protected override async Task<ModuleResult<FileInfo>?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
+    protected override async Task<FileInfo?> ExecuteAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         await Task.Yield();
+
         return context.FileSystem
             .GetFiles("C:\\", SearchOption.AllDirectories, file => file.Name == "MyJsonFile.json")
             .Single();
@@ -120,15 +121,15 @@ collection.AddPipelineGlobalHooks<MyGlobalHooks>()
 ```csharp
 public class MyModuleHooks : IPipelineModuleHooks
 {
-    public Task OnBeforeModuleStartAsync(IModuleContext moduleContext, IModule module)
+    public Task OnBeforeModuleStartAsync(IPipelineHookContext context, IModule module)
     {
-        moduleContext.Logger.LogInformation("{Module} is starting", module.GetType().Name);
+        context.Logger.LogInformation("{Module} is starting", module.GetType().Name);
         return Task.CompletedTask;
     }
 
-    public Task OnBeforeModuleEndAsync(IModuleContext moduleContext, IModule module)
+    public Task OnBeforeModuleEndAsync(IPipelineHookContext context, IModule module)
     {
-        moduleContext.Logger.LogInformation("{Module} finished after {Elapsed}", module.GetType().Name, module.Duration);
+        context.Logger.LogInformation("{Module} finished after {Elapsed}", module.GetType().Name, module.Duration);
         return Task.CompletedTask;
     }
 }
@@ -141,7 +142,7 @@ If you'd like to fail fast, you can register some `Requirement` classes that do 
 ```csharp
 public class WindowsRequirement : IPipelineRequirement
 {
-    public async Task<bool> MustAsync(IModuleContext context)
+    public async Task<bool> MustAsync(IPipelineHookContext context)
     {
         await Task.Yield();
         return context.Environment.OperatingSystem == OSPlatform.Windows;
